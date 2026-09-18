@@ -1,0 +1,30 @@
+{
+  "providers": {
+    "llm-orc": {
+      "baseUrl": "https://llm-orc.homelab.nate.green/v1",
+      "api": "openai-completions",
+      "apiKey": "dummy",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false,
+        "supportsUsageInStreaming": true
+      },
+      "models": [
+        {
+          "id": "agentic-tier-cheap-general",
+          "name": "llm-orc agentic serving",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 40960,
+          "maxTokens": 4096,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          }
+        }
+      ]
+    }
+  }
+}

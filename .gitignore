@@ -29,3 +29,11 @@ home/.vibe/trusted_folders.toml
 # obsidian-profile: per-machine vault registry
 home/.config/obsidian-profile/vaults
 home/.config/obsidian-profile/.upstream-check
+
+# pi (global agent config): track settings, models, extensions; the rest is per-machine
+home/.pi/agent/auth.json
+home/.pi/agent/models-store.json
+home/.pi/agent/sessions/
+home/.pi/agent/npm/
+home/.pi/agent/bin/
+home/.pi/remote/

@@ -40,6 +40,9 @@ ITEMS=(
     ".claude/.mcp.json"
     ".vibe/AGENTS.md"
     ".vibe/skills"
+    ".pi/agent/settings.json"
+    ".pi/agent/models.json"
+    ".pi/agent/extensions"
     ".config"
     ".gitconfig"
     ".gitignore_global"
@@ -79,6 +82,7 @@ fi
 # (stow would otherwise replace the dir with a single symlink)
 mkdir -p "$HOME/.claude"
 mkdir -p "$HOME/.vibe"
+mkdir -p "$HOME/.pi/agent"
 
 # Create symlinks
 echo ""

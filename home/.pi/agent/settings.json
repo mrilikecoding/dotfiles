@@ -1,0 +1,13 @@
+{
+  "lastChangelogVersion": "0.85.1",
+  "theme": "light",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "kimi-k2.6",
+  "tuiMode": "regular",
+  "markdown": {
+    "mermaid": "streaming"
+  },
+  "packages": [
+    "npm:remote-pi"
+  ]
+}
