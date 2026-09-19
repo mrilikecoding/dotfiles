@@ -2,12 +2,28 @@
   "lastChangelogVersion": "0.85.1",
   "theme": "light",
   "defaultProvider": "opencode-go",
-  "defaultModel": "kimi-k2.6",
+  "defaultModel": "glm-5.3",
   "tuiMode": "regular",
   "markdown": {
     "mermaid": "streaming"
   },
   "packages": [
-    "npm:remote-pi"
-  ]
+    "npm:remote-pi",
+    "npm:pi-mcp-adapter",
+    "npm:pi-subagents",
+    "npm:pi-web-access",
+    "npm:pi-lens",
+    "npm:pi-powerline-footer",
+    "npm:pi-simplify",
+    "npm:pi-fabric",
+    "npm:@juicesharp/rpiv-ask-user-question"
+  ],
+  "subagents": {
+    "agentOverrides": {
+      "scout": { "model": "opencode-go/glm-5.3-flash" },
+      "worker": { "model": "opencode-go/kimi-k2.7-code" },
+      "reviewer": { "model": "opencode-go/kimi-k2.7-code", "thinking": "high" },
+      "oracle": { "model": "opencode-go/kimi-k3" }
+    }
+  }
 }
