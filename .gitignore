@@ -36,4 +36,6 @@ home/.pi/agent/models-store.json
 home/.pi/agent/sessions/
 home/.pi/agent/npm/
 home/.pi/agent/bin/
+home/.pi/agent/mcp-cache.json
+home/.pi/agent/fabric/
 home/.pi/remote/
