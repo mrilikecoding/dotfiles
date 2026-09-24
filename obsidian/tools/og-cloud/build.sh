@@ -130,10 +130,18 @@ do_release() {
   local base n tag; base="$(base_tag)"
   n=$(( $(gh release list --repo "$FORK" --limit 100 --json tagName --jq "[.[] | select(.tagName | startswith(\"$base-og.\"))] | length") + 1 ))
   tag="$base-og.$n"
+  # The plugin reads update-manifest.json from this repo's latest release
+  # (UPDATE_MANIFEST_URLS). Generated from server/src/version.ts, stamped with
+  # the release tag so "latest plugin" names the release, not the shared
+  # manifest.json version. dist/ is gitignored; the server zip it also emits is
+  # an unused byproduct here.
+  echo "== generating update-manifest.json for $tag"
+  ( cd "$WORK" && node build-server-release.mjs --plugin-version "$tag" )
   echo "== publishing release $tag on $FORK"
   gh release create "$tag" --repo "$FORK" --target "$FORK_BRANCH" --title "OG Cloud Sync $tag" \
     --notes "Patched build of upstream $base from branch $FORK_BRANCH ($(git -C "$WORK" rev-parse --short HEAD)). Install on mobile with BRAT: add beta plugin $FORK, frozen at $tag." \
-    "$PROFILE_PLUGIN/main.js" "$PROFILE_PLUGIN/manifest.json" "$PROFILE_PLUGIN/styles.css"
+    "$PROFILE_PLUGIN/main.js" "$PROFILE_PLUGIN/manifest.json" "$PROFILE_PLUGIN/styles.css" \
+    "$WORK/dist/release-assets/update-manifest.json"
   echo "== release: https://github.com/$FORK/releases/tag/$tag"
 }
 
