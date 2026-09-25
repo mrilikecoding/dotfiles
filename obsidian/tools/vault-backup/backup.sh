@@ -21,6 +21,12 @@ SRC="${VAULT_SRC:-$HOME/Vaults/Svalbard}"
 ROOT="${VAULT_BACKUP_ROOT:-$HOME/Library/CloudStorage/ProtonDrive-nate@nate.green-folder/Backups}"
 DST="$ROOT/Svalbard"
 LOG="${VAULT_BACKUP_LOG:-$HOME/Library/Logs/vault-backup.log}"
+# The change log is written locally and then copied to Proton. Reading a file
+# back off the Proton volume is not dependable: the 2026-09-25 03:30 run found
+# Svalbard-sync-log.md unreadable (evicted, materialised on demand) and, being
+# a read-modify-write under set -e, that failed the whole backup. Proton is now
+# only ever written to.
+CHANGES_LOG="${VAULT_BACKUP_CHANGES_LOG:-$HOME/Library/Logs/vault-backup-changes.md}"
 SYNC_LOG="${VAULT_BACKUP_SYNC_LOG:-$ROOT/Svalbard-sync-log.md}"
 # Runs kept in the Proton-side log, and files listed per run before it
 # summarises the rest. A first sync or a big import should not bury the
@@ -88,24 +94,40 @@ started="$(date '+%F %H:%M')"
 	' "$changes"
 } >"$entry"
 
-# Newest run first. Any previous header is dropped and rewritten, and entries
-# past KEEP_RUNS fall off the end.
-{
-	echo "# Svalbard backup — what changed each night"
-	echo
-	echo "Mirror of the vault at Backups/Svalbard, written by dotfiles"
-	echo "obsidian/tools/vault-backup/backup.sh. Newest run first."
-	echo
-	cat "$entry"
-	if [ -f "$SYNC_LOG" ]; then
-		awk -v keep="$((KEEP_RUNS - 1))" '
-			/^## / { found = 1; runs++ }
-			found && runs > keep { exit }
-			found
-		' "$SYNC_LOG"
+# Newest run first, assembled on local disk. Any previous header is dropped and
+# rewritten, and entries past KEEP_RUNS fall off the end. The mirror is what
+# matters, so nothing in here may fail the run: a lost log entry is a nuisance,
+# a skipped backup is not.
+write_change_log() {
+	mkdir -p "$(dirname "$CHANGES_LOG")"
+	# One-time seed from the Proton copy, for logs written before this was
+	# local. Best-effort by design.
+	if [ ! -f "$CHANGES_LOG" ] && [ -f "$SYNC_LOG" ]; then
+		cp "$SYNC_LOG" "$CHANGES_LOG" 2>/dev/null || :
 	fi
-} >"$SYNC_LOG.tmp"
-mv "$SYNC_LOG.tmp" "$SYNC_LOG"
+	{
+		echo "# Svalbard backup — what changed each night"
+		echo
+		echo "Mirror of the vault at Backups/Svalbard, written by dotfiles"
+		echo "obsidian/tools/vault-backup/backup.sh. Newest run first."
+		echo
+		cat "$entry"
+		if [ -f "$CHANGES_LOG" ]; then
+			awk -v keep="$((KEEP_RUNS - 1))" '
+				/^## / { found = 1; runs++ }
+				found && runs > keep { exit }
+				found
+			' "$CHANGES_LOG"
+		fi
+	} >"$CHANGES_LOG.tmp"
+	mv "$CHANGES_LOG.tmp" "$CHANGES_LOG"
+	cp "$CHANGES_LOG" "$SYNC_LOG"
+}
+if write_change_log; then
+	echo "   sync log: $SYNC_LOG"
+else
+	echo "!! could not update the change log (backup itself unaffected): $SYNC_LOG"
+fi
 
 # Logical size, not du: Proton evicts local copies of synced files, so du
 # reports only what is still cached and reads like a half-finished backup.
@@ -117,7 +139,6 @@ content="$(find "$DST" -type f -exec stat -f%z {} + | awk '
 		else                     printf "%.1f MB", total / 1000000
 	}')"
 echo "   files in copy: $(find "$DST" -type f | wc -l | tr -d ' ')  content: ${content}  cached on disk: $(du -sh "$DST" | cut -f1)"
-echo "   sync log: $SYNC_LOG"
 if [ "$status" -ne 0 ]; then
 	echo "!! $(date '+%F %T') rsync exited $status — backup is incomplete"
 	exit "$status"
