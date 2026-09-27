@@ -121,6 +121,26 @@ write_change_log() {
 		fi
 	} >"$CHANGES_LOG.tmp"
 	mv "$CHANGES_LOG.tmp" "$CHANGES_LOG"
+	publish_change_log
+}
+
+# Copy the local log onto the Proton volume via a temp file and a rename.
+#
+# A plain `cp` over the existing file fails at 03:30 with "Operation not
+# permitted" (2026-09-26 and 09-27), while rsync writing into Svalbard/ in the
+# same run succeeds. rsync writes a temp file and renames; cp truncates the
+# existing file in place, which the File Provider refuses when it is asleep or
+# the file is evicted. So write a fresh file and rename over the target, which
+# never opens the old one. A failure is not lost work: the local log is
+# authoritative and the next successful run publishes every entry since.
+publish_change_log() {
+	if cp "$CHANGES_LOG" "$SYNC_LOG.tmp" 2>/dev/null \
+		&& mv -f "$SYNC_LOG.tmp" "$SYNC_LOG" 2>/dev/null; then
+		return 0
+	fi
+	rm -f "$SYNC_LOG.tmp" 2>/dev/null || :
+	# Last resort: remove the target first, so cp creates rather than truncates.
+	rm -f "$SYNC_LOG" 2>/dev/null || :
 	cp "$CHANGES_LOG" "$SYNC_LOG"
 }
 if write_change_log; then
