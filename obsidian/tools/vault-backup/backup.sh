@@ -50,8 +50,15 @@ trap 'rm -f "$changes" "$entry"' EXIT
 # stay on stderr and land in $LOG. A failing run still gets an entry: a silent
 # failure is the thing this log exists to prevent (2026-09-24 died on an mmap
 # deadlock and nothing surfaced it until someone read the log by hand).
+# --whole-file is the fix for "mmap: Resource deadlock avoided", which failed
+# every run from 2026-09-29 to 10-03 and intermittently before that. Without
+# it rsync reads the destination file as a delta basis, and mmap on a Proton
+# file whose local copy has been evicted returns EDEADLK. The giveaway was
+# "cached on disk" falling from 3.0G to 16K as Proton reclaimed space. Copying
+# whole files never opens the destination, and for a local-to-cloud mirror the
+# delta algorithm buys nothing anyway.
 status=0
-rsync -a --itemize-changes --delete \
+rsync -a --whole-file --itemize-changes --delete \
 	--exclude '.obsidian/' --exclude '.trash/' --exclude '.DS_Store' \
 	"$SRC/" "$DST/" >"$changes" || status=$?
 
