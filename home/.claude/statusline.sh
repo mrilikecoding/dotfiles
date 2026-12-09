@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Claude Code status line. Wired up in ~/.claude/settings.json (statusLine).
-# Claude Code pipes a JSON blob on stdin; print one line to stdout.
+# Claude Code pipes a JSON blob on stdin; each line printed is a status row.
 # Fields seen in 2.1.341: model, workspace, cost, context_window, rate_limits,
 # effort, prompt_cache, session_name. Not a documented schema; may change.
 #
@@ -36,9 +36,12 @@ if [ -n "$branch" ]; then
   printf "\033[38;5;72m  %s %s\033[0m" "$branch" "$status"
 fi
 
+# clock, then line 2: model and usage
+printf "\033[38;5;223m  %s \033[0m\n" "$time"
+
 # model
 if [ -n "$model" ]; then
-  printf "\033[38;5;139m  %s\033[0m" "$model"
+  printf "\033[38;5;139m%s\033[0m" "$model"
 fi
 
 # 5-hour session limit: yellow at 70%, red at 90%, then reset time
@@ -56,6 +59,3 @@ fi
 # weekly limit, context window
 if [ -n "$d7" ]; then printf "\033[38;5;109m · 7d %.0f%%\033[0m" "$d7"; fi
 if [ -n "$ctx" ]; then printf "\033[38;5;109m · ctx %.0f%%\033[0m" "$ctx"; fi
-
-# clock
-printf "\033[38;5;223m  %s \033[0m" "$time"
