@@ -1,43 +1,7 @@
-# Theme — uncomment ONE. The `light:X,dark:Y` form auto-switches with macOS
-# appearance; single-name form picks one theme regardless.
-# theme = light:Belafonte Day,dark:Belafonte Night
-# theme = light:Catppuccin Latte,dark:Catppuccin Mocha
-# theme = light:TokyoNight Day,dark:TokyoNight Night
-# theme = light:Rose Pine Dawn,dark:Rose Pine Moon
-# theme = light:Gruvbox Light,dark:Gruvbox Dark
-# theme = light:Nord Light,dark:Nord
-# theme = light:iTerm2 Solarized Light,dark:Solarized Dark Patched
-# theme = Dracula
-# theme = Kanagawa Wave
-# theme = Everforest Dark Hard
-# theme = Ayu Light
-theme = Gruvbox Light
-
-# Gruvbox Light spelled out inline for the Obsidian ghostty-terminal plugin,
-# which ignores `theme =` and only honors explicit color lines. Values are
-# identical to the theme file, so real Ghostty is unaffected.
-palette = 0=#fbf1c7
-palette = 1=#cc241d
-palette = 2=#98971a
-palette = 3=#d79921
-palette = 4=#458588
-palette = 5=#b16286
-palette = 6=#689d6a
-palette = 7=#7c6f64
-palette = 8=#928374
-palette = 9=#9d0006
-palette = 10=#79740e
-palette = 11=#b57614
-palette = 12=#076678
-palette = 13=#8f3f71
-palette = 14=#427b58
-palette = 15=#3c3836
-background = #fbf1c7
-foreground = #3c3836
-cursor-color = #3c3836
-cursor-text = #fbf1c7
-selection-background = #3c3836
-selection-foreground = #fbf1c7
+# Theme lives in theme-current, written by `termtheme dark|light|toggle`
+# (~/.zsh/termtheme.zsh). Included last so it wins. `?` = optional file.
+# Theme names: `ghostty +list-themes`.
+config-file = ?theme-current
 
 # Font — uncomment ONE. All Nerd Font variants (powerline + icon glyphs).
 # font-family = "Inconsolata Nerd Font Mono"
