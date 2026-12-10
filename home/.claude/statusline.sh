@@ -16,6 +16,11 @@ h5=$(field '.rate_limits.five_hour.used_percentage')
 h5r=$(field '.rate_limits.five_hour.resets_at')
 d7=$(field '.rate_limits.seven_day.used_percentage')
 ctx=$(field '.context_window.used_percentage')
+effort=$(field '.effort.level')
+fast=$(field '.fast_mode')
+cache_warm=$(echo "$input" | jq -r '.prompt_cache.warm')   # not field(): jq's // drops false
+cache_exp=$(field '.prompt_cache.expires_at')
+now=$(date +%s)
 
 dir="${cwd/#$HOME/\~}"   # \~ so bash doesn't expand it back to $HOME
 if [ ${#dir} -gt 50 ]; then dir="…${dir: -47}"; fi
@@ -39,10 +44,12 @@ fi
 # clock, then line 2: model and usage
 printf "\033[38;5;223m  %s \033[0m\n" "$time"
 
-# model
+# model, effort, ⚡ when fast mode is on
 if [ -n "$model" ]; then
   printf "\033[38;5;139m%s\033[0m" "$model"
 fi
+if [ -n "$effort" ]; then printf "\033[38;5;139m · %s\033[0m" "$effort"; fi
+if [ "$fast" = "true" ]; then printf "\033[38;5;214m ⚡\033[0m"; fi
 
 # 5-hour session limit: yellow at 70%, red at 90%, then reset time
 if [ -n "$h5" ]; then
@@ -51,6 +58,15 @@ if [ -n "$h5" ]; then
   [ "$h5" -ge 70 ] && col=214
   [ "$h5" -ge 90 ] && col=167
   printf "\033[38;5;%sm  5h %s%%\033[0m" "$col" "$h5"
+  # pace: ▲ = using the limit faster than the window is passing, ▼ = slower
+  if [ -n "$h5r" ]; then
+    elapsed=$(( (now - (h5r - 18000)) * 100 / 18000 ))
+    if [ "$h5" -gt "$elapsed" ]; then
+      printf "\033[38;5;214m▲\033[0m"
+    else
+      printf "\033[38;5;72m▼\033[0m"
+    fi
+  fi
   if [ -n "$h5r" ]; then
     printf "\033[38;5;245m ↻%s\033[0m" "$(date -r "$h5r" +%R)"
   fi
@@ -59,3 +75,16 @@ fi
 # weekly limit, context window
 if [ -n "$d7" ]; then printf "\033[38;5;109m · 7d %.0f%%\033[0m" "$d7"; fi
 if [ -n "$ctx" ]; then printf "\033[38;5;109m · ctx %.0f%%\033[0m" "$ctx"; fi
+
+# prompt cache: minutes until it goes cold (yellow under 10m)
+if [ "$cache_warm" = "true" ] && [ -n "$cache_exp" ]; then
+  mins=$(( (cache_exp - now) / 60 ))
+  if [ "$mins" -gt 0 ]; then
+    col=109; [ "$mins" -lt 10 ] && col=214
+    printf "\033[38;5;%sm · cache %sm\033[0m" "$col" "$mins"
+  else
+    printf "\033[38;5;245m · cache cold\033[0m"
+  fi
+elif [ "$cache_warm" = "false" ]; then
+  printf "\033[38;5;245m · cache cold\033[0m"
+fi
