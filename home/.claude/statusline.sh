@@ -22,6 +22,20 @@ cache_warm=$(echo "$input" | jq -r '.prompt_cache.warm')   # not field(): jq's /
 cache_exp=$(field '.prompt_cache.expires_at')
 now=$(date +%s)
 
+# Usage snapshot for anything that can't see this JSON (hooks, a titrate skill).
+# Limits are per account, so every session overwrites the same file. ts shows staleness.
+if [ -n "$h5" ]; then
+  snap="$HOME/.claude/usage.json"
+  echo "$input" | jq -c --argjson ts "$now" '{
+    ts: $ts,
+    five_hour: .rate_limits.five_hour,
+    five_hour_elapsed_pct: (if .rate_limits.five_hour.resets_at then (($ts - (.rate_limits.five_hour.resets_at - 18000)) * 100 / 18000 | floor) else null end),
+    seven_day: .rate_limits.seven_day,
+    model: .model.id, effort: .effort.level, fast: .fast_mode,
+    session: .session_name
+  }' > "$snap.tmp" 2>/dev/null && mv "$snap.tmp" "$snap"
+fi
+
 dir="${cwd/#$HOME/\~}"   # \~ so bash doesn't expand it back to $HOME
 if [ ${#dir} -gt 50 ]; then dir="…${dir: -47}"; fi
 
