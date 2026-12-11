@@ -26,21 +26,30 @@ now=$(date +%s)
 # Limits are per account, so every session overwrites the same file. ts shows staleness.
 if [ -n "$h5" ]; then
   snap="$HOME/.claude/usage.json"
-  echo "$input" | jq -c --argjson ts "$now" '{
+  sid=$(field '.session_id')
+  json=$(echo "$input" | jq -c --argjson ts "$now" '{
     ts: $ts,
     five_hour: .rate_limits.five_hour,
     five_hour_elapsed_pct: (if .rate_limits.five_hour.resets_at then (($ts - (.rate_limits.five_hour.resets_at - 18000)) * 100 / 18000 | floor) else null end),
     seven_day: .rate_limits.seven_day,
     model: .model.id, effort: .effort.level, fast: .fast_mode,
-    session: .session_name
-  }' > "$snap.tmp" 2>/dev/null && mv "$snap.tmp" "$snap"
-  # One file per session too: an idle session that redraws writes the limits it cached hours ago, so
-  # nrg-titrate reads them all and takes the highest used % per window (used % only rises in a window).
-  sid=$(field '.session_id')
-  if [ -n "$sid" ]; then
-    mkdir -p "$HOME/.claude/usage"
-    per="$HOME/.claude/usage/$sid.json"
-    jq -c --arg sid "$sid" '. + {session_id: $sid}' "$snap" > "$per.tmp" 2>/dev/null && mv "$per.tmp" "$per"
+    session: .session_name, session_id: .session_id
+  }' 2>/dev/null)
+  if [ -n "$json" ]; then
+    # $$ keeps concurrent sessions from sharing a tmp file.
+    echo "$json" > "$snap.$$.tmp" && mv "$snap.$$.tmp" "$snap"
+    # One file per session too: an idle session that redraws writes the limits it cached hours ago, so
+    # nrg-titrate reads them all and takes the highest used % per window (used % only rises in a window).
+    case "$sid" in
+      ''|*[!A-Za-z0-9_-]*) ;;  # no id, or one that is not a plain file name
+      *)
+        mkdir -p "$HOME/.claude/usage"
+        per="$HOME/.claude/usage/$sid.json"
+        echo "$json" > "$per.tmp" && mv "$per.tmp" "$per"
+        # Files older than any window are dead weight; clear them now and then (titrate skips them anyway).
+        [ $((now % 100)) -eq 0 ] && find "$HOME/.claude/usage" -name '*.json' -mtime +8 -delete 2>/dev/null
+        ;;
+    esac
   fi
 fi
 
