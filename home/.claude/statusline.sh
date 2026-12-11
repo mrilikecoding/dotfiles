@@ -34,6 +34,14 @@ if [ -n "$h5" ]; then
     model: .model.id, effort: .effort.level, fast: .fast_mode,
     session: .session_name
   }' > "$snap.tmp" 2>/dev/null && mv "$snap.tmp" "$snap"
+  # One file per session too: an idle session that redraws writes the limits it cached hours ago, so
+  # nrg-titrate reads them all and takes the highest used % per window (used % only rises in a window).
+  sid=$(field '.session_id')
+  if [ -n "$sid" ]; then
+    mkdir -p "$HOME/.claude/usage"
+    per="$HOME/.claude/usage/$sid.json"
+    jq -c --arg sid "$sid" '. + {session_id: $sid}' "$snap" > "$per.tmp" 2>/dev/null && mv "$per.tmp" "$per"
+  fi
 fi
 
 dir="${cwd/#$HOME/\~}"   # \~ so bash doesn't expand it back to $HOME
